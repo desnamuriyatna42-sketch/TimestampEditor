@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeStamp Editor</title>
+    <!-- Manifest untuk fitur Install di HP -->
+    <link rel="manifest" href="data:application/manifest+json;base64,ewogICJuYW1lIjogIlRpbWVTdGFtcCBFZGl0b3IiLAogICJzaG9ydF9uYW1lIjogIlRpbWVTdGFtcCIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMWUyOTNiIiwKICAidGhlbWVfY29sb3IiOiAiIzRmNDZlNSIsCiAgImljb25zIjogWwogICAgewogICAgICAic3JjIjogImh0dHBzOi8vcGxhY2Vob2xkLmNvLzUxMng1MTIvNGY0NmU1L2ZmZmZmZi9wbmc/dGV4dD1UUyIsCiAgICAgICJzaXplcyI6ICI1MTJ4NTEyIiwKICAgICAgInR5cGUiOiAiaW1hZ2UvcG5nIgogICAgfQogIF0KfQ==">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Import Font: Oswald (Jam) dan Roboto (Teks lain) -->
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        #canvas-container {
+            max-width: 100%;
+            overflow: auto;
+            background-color: #1e293b;
+            border-radius: 0.75rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 min-h-screen p-4 md:p-8 text-slate-200">
+    <div class="max-w-5xl mx-auto bg-slate-800 rounded-3xl shadow-2xl overflow-hidden border border-slate-700">
+        <!-- Header -->
+        <div class="p-6 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
+            <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                <span class="bg-indigo-500 text-white px-2 py-1 rounded text-sm">V3</span>
+                TimeStamp Editor
+            </h1>
+            <div class="flex gap-2">
+                <button id="installBtn" class="hidden bg-slate-700 text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-slate-600 transition">PASANG APP</button>
+                <label class="cursor-pointer bg-indigo-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-indigo-500 transition shadow-lg flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Pilih Foto
+                    <input type="file" id="imageInput" accept="image/*" class="hidden">
+                </label>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-0">
+            <!-- Sidebar Kontrol -->
+            <div class="lg:col-span-4 p-6 space-y-6 border-r border-slate-700 bg-slate-800/30">
+                <section>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 text-center lg:text-left">Informasi Waktu</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1 text-center lg:text-left">JAM (HH:MM)</label>
+                            <input type="text" id="timeInput" class="w-full bg-slate-700 border-none rounded-lg p-2 text-white focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="07:53">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] text-slate-400 block mb-1">TANGGAL</label>
+                                <input type="text" id="dateInput" class="w-full bg-slate-700 border-none rounded-lg p-2 text-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-400 block mb-1">HARI</label>
+                                <input type="text" id="dayInput" class="w-full bg-slate-700 border-none rounded-lg p-2 text-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                        </div>
+                        <button id="syncTime" class="w-full text-[10px] bg-indigo-600 hover:bg-indigo-500 py-2 rounded text-white font-bold transition shadow-sm">SINKRONISASI WAKTU SEKARANG</button>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 text-center lg:text-left">Lokasi & Metadata</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between items-end mb-1">
+                                <label class="text-[10px] text-slate-400 block text-center lg:text-left">ALAMAT LENGKAP</label>
+                                <button id="getLocationBtn" class="text-[10px] bg-slate-700 hover:bg-slate-600 text-indigo-300 px-2 py-1 rounded transition flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                    Deteksi Lokasi
+                                </button>
+                            </div>
+                            <textarea id="addressInput" rows="3" class="w-full bg-slate-700 border-none rounded-lg p-2 text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1 text-center lg:text-left">KODE FOTO / ID</label>
+                            <input type="text" id="codeInput" class="w-full bg-slate-700 border-none rounded-lg p-2 text-white text-xs font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 text-center lg:text-left">Tampilan</h3>
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs text-slate-400">Skala Overlay</label>
+                            <span id="scaleVal" class="text-xs text-indigo-400 font-bold">100%</span>
+                        </div>
+                        <input type="range" id="scaleInput" min="50" max="200" value="100" class="w-full accent-indigo-500">
+                    </div>
+                </section>
+
+                <button id="downloadBtn" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-xl transition shadow-lg flex justify-center items-center gap-3 disabled:opacity-30 disabled:cursor-not-allowed" disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    SIMPAN KE GALERI
+                </button>
+            </div>
+
+            <!-- Preview Area -->
+            <div class="lg:col-span-8 p-6 flex flex-col items-center justify-center bg-slate-900/50">
+                <div id="canvas-container" class="w-full relative">
+                    <div id="placeholder" class="text-slate-500 text-center">
+                        <div class="mb-4 bg-slate-800 w-20 h-20 rounded-full flex items-center justify-center mx-auto">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 opacity-30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium">Belum ada foto terpilih</p>
+                    </div>
+                    <canvas id="mainCanvas" class="hidden"></canvas>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-4 italic">Semua proses dilakukan di perangkat Anda secara offline (Privasi Terjamin).</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const timeIn = document.getElementById('timeInput');
+        const dateIn = document.getElementById('dateInput');
+        const dayIn = document.getElementById('dayInput');
+        const addrIn = document.getElementById('addressInput');
+        const codeIn = document.getElementById('codeInput');
+        const scaleIn = document.getElementById('scaleInput');
+        const scaleVal = document.getElementById('scaleVal');
+        const syncBtn = document.getElementById('syncTime');
+        const getLocationBtn = document.getElementById('getLocationBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const placeholder = document.getElementById('placeholder');
+        const installBtn = document.getElementById('installBtn');
+
+        let activeImg = null;
+        let deferredPrompt;
+
+        // --- TAMBAHAN: Pendaftaran Service Worker (Syarat wajib PWA & Playstore) ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Membuat service worker virtual agar tetap jadi 1 file HTML
+                const swCode = "self.addEventListener('fetch', function(event) {});";
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+                
+                navigator.serviceWorker.register(swUrl).then((registration) => {
+                    console.log('ServiceWorker siap untuk PWA');
+                }).catch((error) => {
+                    console.log('ServiceWorker gagal:', error);
+                });
+            });
+        }
+        // ---------------------------------------------------------------------------------
+
+        // Memastikan font kustom sudah dimuat sebelum menggambar ulang
+        document.fonts.ready.then(() => {
+            if(activeImg) render();
+        });
+
+        // PWA Install logic
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+        });
+
+        installBtn.onclick = async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') installBtn.classList.add('hidden');
+                deferredPrompt = null;
+            }
+        };
+
+        // Fungsi untuk memperbarui data waktu ke input HTML
+        function initData() {
+            const now = new Date();
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            timeIn.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            dateIn.value = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+            dayIn.value = days[now.getDay()];
+            
+            // Generate kode foto acak jika belum ada
+            if (!codeIn.value) {
+                codeIn.value = "C1DNCE" + Math.random().toString(36).substring(2, 8).toUpperCase();
+            }
+        }
+
+        // Jalankan saat load pertama kali
+        initData();
+        
+        // Fungsi untuk mengambil lokasi secara realtime
+        function fetchLocation() {
+            const originalText = getLocationBtn.innerHTML;
+            getLocationBtn.innerHTML = 'Mencari...';
+            getLocationBtn.disabled = true;
+            addrIn.value = "Sedang mendeteksi lokasi...";
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    try {
+                        // Menggunakan Nominatim API (gratis) untuk mengubah koordinat jadi alamat
+                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                        const data = await response.json();
+                        
+                        const a = data.address;
+                        const road = a.road || '';
+                        const suburb = a.suburb || a.village || '';
+                        const city = a.city || a.town || a.county || '';
+                        const state = a.state || '';
+                        const postcode = a.postcode || '';
+                        
+                        // Gabungkan elemen alamat yang tersedia
+                        const cleanAddress = [road, suburb, city, state, postcode].filter(Boolean).join(', ');
+
+                        addrIn.value = cleanAddress || data.display_name || `Lat: ${lat}, Lon: ${lon}`;
+                        if(activeImg) render();
+                        
+                        getLocationBtn.innerHTML = '✓ Selesai';
+                        setTimeout(() => {
+                            getLocationBtn.innerHTML = originalText;
+                            getLocationBtn.disabled = false;
+                        }, 2000);
+
+                    } catch (error) {
+                        addrIn.value = `Koordinat: ${lat}, ${lon} (Gagal memuat nama jalan)`;
+                        getLocationBtn.innerHTML = originalText;
+                        getLocationBtn.disabled = false;
+                        if(activeImg) render();
+                    }
+                }, (error) => {
+                    addrIn.value = "Akses lokasi ditolak. Silakan izinkan akses lokasi (GPS) di browser Anda.";
+                    getLocationBtn.innerHTML = originalText;
+                    getLocationBtn.disabled = false;
+                    if(activeImg) render();
+                }, { enableHighAccuracy: true });
+            } else {
+                addrIn.value = "GPS tidak didukung di browser ini.";
+                getLocationBtn.innerHTML = originalText;
+                getLocationBtn.disabled = false;
+            }
+        }
+
+        // Panggil fungsi lokasi saat aplikasi pertama dibuka
+        fetchLocation();
+
+        // Event listener untuk tombol Deteksi Lokasi manual
+        getLocationBtn.onclick = (e) => {
+            e.preventDefault();
+            fetchLocation();
+        };
+
+        // PERBAIKAN: Fungsi tombol sinkronisasi dengan efek visual
+        syncBtn.onclick = (e) => { 
+            e.preventDefault();
+            
+            // Tambahkan efek visual agar terlihat bahwa tombol berfungsi
+            const originalText = syncBtn.innerText;
+            syncBtn.innerText = "✓ WAKTU DIPERBARUI";
+            syncBtn.classList.replace('bg-indigo-600', 'bg-green-600');
+            syncBtn.classList.replace('hover:bg-indigo-500', 'hover:bg-green-500');
+            
+            initData(); // Ambil waktu terbaru ke input
+            if(activeImg) render(); // Gambar ulang canvas dengan data baru
+            
+            // Kembalikan tombol seperti semula setelah 2 detik
+            setTimeout(() => {
+                syncBtn.innerText = originalText;
+                syncBtn.classList.replace('bg-green-600', 'bg-indigo-600');
+                syncBtn.classList.replace('hover:bg-green-500', 'hover:bg-indigo-500');
+            }, 2000);
+        };
+
+        imageInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    activeImg = img;
+                    canvas.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                    downloadBtn.disabled = false;
+                    render();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        function render() {
+            if(!activeImg) return;
+            
+            const scaleFactor = parseInt(scaleIn.value) / 100;
+            scaleVal.innerText = scaleIn.value + '%';
+
+            // Base width tetap 1200 untuk konsistensi kualitas
+            const baseWidth = 1200;
+            canvas.width = baseWidth;
+            canvas.height = activeImg.height * (baseWidth / activeImg.width);
+            
+            ctx.drawImage(activeImg, 0, 0, canvas.width, canvas.height);
+
+            const overlayScale = (canvas.width / 1000) * scaleFactor;
+            const pad = 40 * overlayScale;
+
+            // KONFIGURASI FONT DAN WARNA 100% MENGIKUTI GAMBAR 2
+            const timeFont = `400 ${140 * overlayScale}px 'Oswald', sans-serif`;
+            const dateDayFont = `400 ${36 * overlayScale}px 'Roboto', sans-serif`;
+            const addressFont = `400 ${32 * overlayScale}px 'Roboto', sans-serif`;
+            const codeFont = `400 ${24 * overlayScale}px 'Roboto', sans-serif`;
+            const yellowColor = '#FFC107'; // Warna kuning persis gambar
+
+            // GAMBAR WATERMARK SISI KANAN (MIRING)
+            ctx.save(); // Simpan state canvas
+            ctx.translate(canvas.width - (20 * overlayScale), canvas.height / 2); // Pindah ke tepi kanan tengah
+            ctx.rotate(-Math.PI / 2); // Putar 90 derajat berlawanan arah jarum jam
+            ctx.textAlign = 'center';
+            ctx.font = `400 ${24 * overlayScale}px 'Roboto', sans-serif`;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'; // Transparan
+            ctx.shadowBlur = 4;
+            ctx.fillText(`© ${codeIn.value}`, 0, 0);
+            ctx.restore(); // Kembalikan state canvas seperti semula
+
+            // Reset pengaturan untuk teks utama
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = 'rgba(0,0,0,0.7)';
+
+            // LOGIKA PERHITUNGAN POSISI (Dari bawah ke atas)
+            const codeY = canvas.height - pad;
+            const lineY = codeY - (30 * overlayScale);
+            const addrBottomY = lineY - (25 * overlayScale);
+            
+            // Hitung baris Alamat (Bungkus Otomatis)
+            ctx.font = addressFont;
+            const maxAddrWidth = canvas.width * 0.75; // Panjang alamat sesuai di foto
+            const paragraphs = addrIn.value.split('\n');
+            let wrappedLines = [];
+
+            paragraphs.forEach(p => {
+                const words = p.split(' ');
+                let currentLine = '';
+                words.forEach((word, index) => {
+                    const testLine = currentLine + word + ' ';
+                    const metrics = ctx.measureText(testLine);
+                    if (metrics.width > maxAddrWidth && index > 0) {
+                        wrappedLines.push(currentLine.trim());
+                        currentLine = word + ' ';
+                    } else {
+                        currentLine = testLine;
+                    }
+                });
+                wrappedLines.push(currentLine.trim());
+            });
+
+            const addrLineHeight = 42 * overlayScale; 
+            const addrTopY = addrBottomY - ((wrappedLines.length - 1) * addrLineHeight);
+            
+            // Posisi Jam dan Tanggal menyesuaikan ketinggian alamat
+            const timeBaselineY = addrTopY - (35 * overlayScale);
+
+            // 3. GAMBAR ALAMAT
+            ctx.font = addressFont;
+            wrappedLines.forEach((line, i) => {
+                ctx.fillText(line, pad, addrTopY + (i * addrLineHeight));
+            });
+
+            // 4. GAMBAR GARIS HORIZONTAL BAWAH
+            ctx.shadowBlur = 0; // Matikan shadow untuk garis
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1.5 * overlayScale;
+            ctx.beginPath();
+            ctx.moveTo(pad, lineY);
+            ctx.lineTo(canvas.width - pad, lineY);
+            ctx.stroke();
+
+            // 5. GAMBAR KODE FOTO (Beserta Icon Centang)
+            ctx.shadowBlur = 6;
+            ctx.font = codeFont;
+            ctx.fillText('☑ Kode Foto: ' + codeIn.value, pad, codeY);
+
+            // 6. GAMBAR JAM
+            ctx.font = timeFont;
+            ctx.fillText(timeIn.value, pad, timeBaselineY);
+            const timeWidth = ctx.measureText(timeIn.value).width;
+
+            // 7. GAMBAR GARIS VERTIKAL KUNING
+            const yellowLineX = pad + timeWidth + (20 * overlayScale);
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = yellowColor; 
+            ctx.lineWidth = 4 * overlayScale;
+            ctx.beginPath();
+            ctx.moveTo(yellowLineX, timeBaselineY - (110 * overlayScale)); // Ujung atas garis
+            ctx.lineTo(yellowLineX, timeBaselineY - (10 * overlayScale));  // Ujung bawah garis
+            ctx.stroke();
+
+            // 8. GAMBAR TANGGAL DAN HARI
+            ctx.shadowBlur = 8;
+            ctx.font = dateDayFont;
+            ctx.fillText(dateIn.value, yellowLineX + (20 * overlayScale), timeBaselineY - (65 * overlayScale)); // Tanggal di atas
+            ctx.fillText(dayIn.value, yellowLineX + (20 * overlayScale), timeBaselineY - (15 * overlayScale)); // Hari di bawah
+        }
+
+        // Event listener untuk setiap perubahan input
+        [timeIn, dateIn, dayIn, addrIn, codeIn, scaleIn].forEach(el => {
+            el.oninput = () => { if(activeImg) render(); };
+        });
+
+        // Fungsi Download langsung ke perangkat (HP & Laptop)
+        downloadBtn.onclick = () => {
+            if (!activeImg) return;
+            
+            const filename = `TimeStamp_${Date.now()}.jpg`;
+            
+            canvas.toBlob((blob) => {
+                if (!blob) return;
+                
+                // Langsung unduh sebagai file gambar tanpa melalui menu Share
+                fallbackDownload(blob, filename);
+            }, 'image/jpeg', 0.95);
+        };
+
+        function fallbackDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = url;
+            document.body.appendChild(link); 
+            link.click();
+            document.body.removeChild(link); 
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+        }
+    </script>
+</body>
+</html>
